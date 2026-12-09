@@ -14,7 +14,8 @@ the MPC as an ARM VST2 plugin, built on [open-mpc/mpc-vst-plugins](https://githu
   They also appear in MPC's own PRESET list.
 - **45 instruments** from open recordings (CC0 / CC BY) and original synth renders, about 115 MB in total.
   Every preset plays the moment you pick it.
-- **Four layers per preset**, each with its own sound, level, pan, octave, fine tune, on and solo.
+- **Four layers per preset**, each with its own sound, level, pan, octave, fine tune, on and solo, plus its own
+  chorus, delay and reverb sends and tone.
 - **Sound shaping:** a 12 dB filter with envelope, key and velocity tracking; amp envelope; an LFO for filter,
   vibrato and tremolo; chorus, a tempo-synced delay and reverb.
 - **Favourites:** star any preset and find them all in one list. Stars are shared by every Sonix on the MPC and stay
@@ -52,6 +53,16 @@ One strip per layer: its sound on a small screen, ◀ PREV / NEXT ▶ to change 
 OCTAVE, FINE (one Q-Link column per layer). The light on each screen shows when that layer is sounding.
 
 ![LAYERS page](docs/images/layers.jpg)
+
+### LAYER FX
+
+The same four strips, with each layer's own effects: CHORUS, DELAY and REVERB set how much of that layer goes to
+each effect (the FX & OUTPUT knobs on MAIN still set how much of each effect there is), and TONE darkens the layer
+(OPEN at the top). One Q-Link column per layer. Everything starts at the top, so a preset sounds as it always did
+until you turn something down: a dry piano under a washed-out pad, echoes on the lead only, a duller bass layer.
+The settings are part of the preset and are saved with the project.
+
+![LAYER FX page](docs/images/layer_fx.jpg)
 
 ### SETTINGS
 
