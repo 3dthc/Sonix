@@ -132,6 +132,13 @@ def spec():
           option("arp_pat", "Arp Pattern", arp_pats.names(), arp_pats.names()[0], preset=False),
           option("arp_chord", "Arp Chord", ARP_CHORDS, "Major", preset=False)]
     P += [display(k, n, 1, "string") for k, n in (("arp_l1", "Arp Line 1"), ("arp_l2", "Arp Line 2"))]
+    # added with the LAYER FX page (0.4.1): append only. Per layer, how much of it goes to the chorus, the delay and the
+    # reverb (the FX knobs on MAIN still set each effect's amount), and a low-pass TONE. All at the top by default, which
+    # sounds exactly as before.
+    for l in LAYERS:
+        L = l.upper()
+        P += [knob("fx_cho_" + l, "Layer %s Chorus" % L, 1.0), knob("fx_dly_" + l, "Layer %s Delay" % L, 1.0),
+              knob("fx_rev_" + l, "Layer %s Reverb" % L, 1.0), knob("fx_tone_" + l, "Layer %s Tone" % L, 1.0, fmt="LTONE")]
     return P
 
 

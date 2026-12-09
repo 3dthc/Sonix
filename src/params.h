@@ -190,6 +190,22 @@ enum {
     P_ARP_CHORD,
     P_ARP_L1,
     P_ARP_L2,
+    P_FX_CHO_A,
+    P_FX_DLY_A,
+    P_FX_REV_A,
+    P_FX_TONE_A,
+    P_FX_CHO_B,
+    P_FX_DLY_B,
+    P_FX_REV_B,
+    P_FX_TONE_B,
+    P_FX_CHO_C,
+    P_FX_DLY_C,
+    P_FX_REV_C,
+    P_FX_TONE_C,
+    P_FX_CHO_D,
+    P_FX_DLY_D,
+    P_FX_REV_D,
+    P_FX_TONE_D,
     NP
 };
 static const char *const PKEY[NP] = {
@@ -383,6 +399,22 @@ static const char *const PKEY[NP] = {
     "arp_chord",
     "arp_l1",
     "arp_l2",
+    "fx_cho_a",
+    "fx_dly_a",
+    "fx_rev_a",
+    "fx_tone_a",
+    "fx_cho_b",
+    "fx_dly_b",
+    "fx_rev_b",
+    "fx_tone_b",
+    "fx_cho_c",
+    "fx_dly_c",
+    "fx_rev_c",
+    "fx_tone_c",
+    "fx_cho_d",
+    "fx_dly_d",
+    "fx_rev_d",
+    "fx_tone_d",
 };
 static const char *const PNAME[NP] = {
     "VOLUME",
@@ -575,9 +607,25 @@ static const char *const PNAME[NP] = {
     "ARP CHORD",
     "ARP LINE 1",
     "ARP LINE 2",
+    "LAYER A CHORUS",
+    "LAYER A DELAY",
+    "LAYER A REVERB",
+    "LAYER A TONE",
+    "LAYER B CHORUS",
+    "LAYER B DELAY",
+    "LAYER B REVERB",
+    "LAYER B TONE",
+    "LAYER C CHORUS",
+    "LAYER C DELAY",
+    "LAYER C REVERB",
+    "LAYER C TONE",
+    "LAYER D CHORUS",
+    "LAYER D DELAY",
+    "LAYER D REVERB",
+    "LAYER D TONE",
 };
 enum { K_KNOB, K_OPTION, K_MOMENTARY, K_DISPLAY, K_TEXT };
-enum { F_ATTACK, F_BIPOLAR, F_BROWSE, F_CENTS, F_CUTOFF, F_HZINT, F_INT, F_LEVEL, F_LFO, F_LOOK, F_MS, F_NONE, F_OCT, F_OPT, F_PAN, F_PCT, F_PREDELAY, F_SEMI, F_TAP, F_TIME, F_TONE, F_VIB, F_VOL };
+enum { F_ATTACK, F_BIPOLAR, F_BROWSE, F_CENTS, F_CUTOFF, F_HZINT, F_INT, F_LEVEL, F_LFO, F_LOOK, F_LTONE, F_MS, F_NONE, F_OCT, F_OPT, F_PAN, F_PCT, F_PREDELAY, F_SEMI, F_TAP, F_TIME, F_TONE, F_VIB, F_VOL };
 typedef struct { int kind, fmt; float lo, hi, def; int whole, in_preset; } pinfo_t;
 static const pinfo_t PINFO[NP] = {
     { K_KNOB, F_VOL, 0.0f, 1.0f, 0.8f, 0, 0 },  /* volume */
@@ -770,6 +818,22 @@ static const pinfo_t PINFO[NP] = {
     { K_OPTION, F_OPT, 0.0f, 7.0f, 0.0f, 1, 0 },  /* arp_chord */
     { K_TEXT, F_NONE, 0.0f, 1.0f, 0.0f, 0, 0 },  /* arp_l1 */
     { K_TEXT, F_NONE, 0.0f, 1.0f, 0.0f, 0, 0 },  /* arp_l2 */
+    { K_KNOB, F_PCT, 0.0f, 1.0f, 1.0f, 0, 1 },  /* fx_cho_a */
+    { K_KNOB, F_PCT, 0.0f, 1.0f, 1.0f, 0, 1 },  /* fx_dly_a */
+    { K_KNOB, F_PCT, 0.0f, 1.0f, 1.0f, 0, 1 },  /* fx_rev_a */
+    { K_KNOB, F_LTONE, 0.0f, 1.0f, 1.0f, 0, 1 },  /* fx_tone_a */
+    { K_KNOB, F_PCT, 0.0f, 1.0f, 1.0f, 0, 1 },  /* fx_cho_b */
+    { K_KNOB, F_PCT, 0.0f, 1.0f, 1.0f, 0, 1 },  /* fx_dly_b */
+    { K_KNOB, F_PCT, 0.0f, 1.0f, 1.0f, 0, 1 },  /* fx_rev_b */
+    { K_KNOB, F_LTONE, 0.0f, 1.0f, 1.0f, 0, 1 },  /* fx_tone_b */
+    { K_KNOB, F_PCT, 0.0f, 1.0f, 1.0f, 0, 1 },  /* fx_cho_c */
+    { K_KNOB, F_PCT, 0.0f, 1.0f, 1.0f, 0, 1 },  /* fx_dly_c */
+    { K_KNOB, F_PCT, 0.0f, 1.0f, 1.0f, 0, 1 },  /* fx_rev_c */
+    { K_KNOB, F_LTONE, 0.0f, 1.0f, 1.0f, 0, 1 },  /* fx_tone_c */
+    { K_KNOB, F_PCT, 0.0f, 1.0f, 1.0f, 0, 1 },  /* fx_cho_d */
+    { K_KNOB, F_PCT, 0.0f, 1.0f, 1.0f, 0, 1 },  /* fx_dly_d */
+    { K_KNOB, F_PCT, 0.0f, 1.0f, 1.0f, 0, 1 },  /* fx_rev_d */
+    { K_KNOB, F_LTONE, 0.0f, 1.0f, 1.0f, 0, 1 },  /* fx_tone_d */
 };
 #define LIST_ROWS 11
 #define NTHEME 11

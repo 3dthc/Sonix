@@ -39,6 +39,8 @@ BASE = dict(cutoff=1.0, resonance=0.0, env_amt=0.5, key_track=0.0, attack=attack
             release=dr(0.5), lfo_rate=lfo(4.0), lfo_filter=0.0, lfo_pitch=0.0, lfo_amp=0.0, chorus=0.0, delay=0.0,
             reverb=0.2, delay_time="1/8.", delay_fb=0.4, delay_tone=0.55, delay_width=0.8, rev_size=0.6, rev_damp=0.4,
             rev_predelay=0.1, rev_width=1.0)
+for _l in "abcd":                   # the LAYER FX page (0.4.1): each layer's share of the effects, all of it by default
+    BASE.update({"fx_cho_" + _l: 1.0, "fx_dly_" + _l: 1.0, "fx_rev_" + _l: 1.0, "fx_tone_" + _l: 1.0})
 PRESETS = []
 
 

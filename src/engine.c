@@ -282,6 +282,9 @@ static float time_of(float p, float lo) { return lo * powf(10.0f / lo, clamp01(p
 static float lfo_hz(float p) { return 0.05f * powf(400.0f, clamp01(p)); }                  /* 0.05 .. 20 Hz */
 static float cutoff_hz(float p) { return 20.0f * powf(1000.0f, clamp01(p)); }              /* 20 Hz .. 20 kHz */
 static float tone_hz(float p) { return 800.0f * powf(15.0f, clamp01(p)); }                 /* 800 Hz .. 12 kHz */
+#define LTONE_OPEN 0.995f            /* a layer's TONE at or above this is off (the top of the knob) */
+static float ltone_hz(float p) { return 200.0f * powf(100.0f, clamp01(p)); }              /* 200 Hz .. 20 kHz */
+#define LFX(base, l) ((base) + (l) * (P_FX_CHO_B - P_FX_CHO_A))  /* a layer's LAYER FX parameter */
 static int preset_key_index[NPRESET_KEYS];
 
 static void init_tables(void) {
@@ -328,6 +331,8 @@ typedef struct {
     float *dly; int dly_w; float dly_t, dly_lp[2];
     float *rv; int rv_comb[8], rv_len_c[8], rv_ap[4], rv_len_a[4]; float rv_store[8];
     float *pre; int pre_w;
+    /* LAYER FX: each layer's sends (chorus, delay, reverb) as last rendered, and its TONE low-pass state */
+    float lsend[NLAYER][3], ltone_z[NLAYER][2];
     float bpm;
     arp_t arp;                       /* arpeggiator / pattern / chord (arp.h) */
     double sp_ppq, sp_bpm; int sp_playing;   /* the host's song position for the block about to render */
@@ -746,6 +751,7 @@ static void *eng_create(const char *data_dir) {
     s->touch = -1;
     for (int i = 0; i < NP; i++) { s->mom_t[i] = -1; s->wlast[i] = 0.5f; }
     s->quiet_until = wall_s() + QUIET_S;      /* MPC puts a project's values back right after it opens Sonix */
+    for (int l = 0; l < NLAYER; l++) s->lsend[l][0] = s->lsend[l][1] = s->lsend[l][2] = 1.0f;
     s->cho = calloc(2 * 2048, sizeof(float));
     s->dly = calloc(2 * DLY_LEN, sizeof(float));
     s->pre = calloc(PRE_LEN, sizeof(float));
@@ -925,6 +931,7 @@ static int fmt_display(const inst_t *s, int i, char *buf, int n) {
     case F_BIPOLAR: return fmt_signed((int)lroundf((clamp01(x) - 0.5f) * 200), "%", buf, n);
     case F_CUTOFF: return fmt_hz(cutoff_hz(x), buf, n);
     case F_TONE: return fmt_hz(tone_hz(x), buf, n);
+    case F_LTONE: return x >= LTONE_OPEN ? snprintf(buf, n, "OPEN") : fmt_hz(ltone_hz(x), buf, n);
     case F_ATTACK: return fmt_time(time_of(x, 0.001f), buf, n);
     case F_TIME: return fmt_time(time_of(x, 0.005f), buf, n);
     case F_LFO: { float hz = lfo_hz(x); return snprintf(buf, n, hz < 10 ? "%.2f Hz" : "%.1f Hz", hz); }
@@ -1147,6 +1154,21 @@ static void eng_render(void *inst, int16_t *out, int frames) {
 
     float mix[256];
     memset(mix, 0, sizeof(float) * 2 * frames);
+    /* LAYER FX. With every layer at the top (sends 100 %, TONE open) and nothing left to ramp or ring out, the layers
+     * mix straight into one bus as they always did; otherwise each layer gets its own bus (lmix) first. */
+    float lfx_to[NLAYER][3], ltone_k[NLAYER];
+    int lfx = 0;
+    for (int l = 0; l < NLAYER; l++) {
+        for (int k = 0; k < 3; k++) {
+            lfx_to[l][k] = clamp01(s->p[LFX(P_FX_CHO_A, l) + k]);
+            if (lfx_to[l][k] < 1.0f || s->lsend[l][k] < 1.0f) lfx = 1;
+        }
+        float t = clamp01(s->p[LFX(P_FX_TONE_A, l)]);
+        ltone_k[l] = t >= LTONE_OPEN ? 0.0f : 1.0f - expf(-2 * PI_F * ltone_hz(t) / SR);
+        if (ltone_k[l] > 0 || s->ltone_z[l][0] != 0 || s->ltone_z[l][1] != 0) lfx = 1;
+    }
+    float lmix[NLAYER][256];
+    if (lfx) memset(lmix, 0, sizeof lmix);
     int sounding = 0, held = 0, busy[NLAYER] = { 0 };
     for (int vi = 0; vi < MAX_V; vi++) {
         voice_t *v = &s->v[vi];
@@ -1176,6 +1198,7 @@ static void eng_render(void *inst, int16_t *out, int frames) {
         float g1 = 0, a1 = 0, a2 = 0, a3 = 0;
         const int16_t *r0 = v->ring[0], *r1 = v->ring[v->nch - 1];
         float tg = trem0;
+        float *dst = lfx ? lmix[l] : mix;
         for (int f = 0; f < frames; f++, tg += trem_step) {
             switch (v->stage) {
             case ENV_ATTACK: v->env += att_step; if (v->env >= 1.0f) { v->env = 1.0f; v->stage = ENV_DECAY; } break;
@@ -1215,8 +1238,8 @@ static void eng_render(void *inst, int16_t *out, int frames) {
                 L = in[0]; R = in[v->nch - 1];
             }
             float g = v->env * v->gain * lgain * tg;
-            mix[2 * f] += L * g * gl;
-            mix[2 * f + 1] += R * g * gr;
+            dst[2 * f] += L * g * gl;
+            dst[2 * f + 1] += R * g * gr;
             v->sp += inc;
         }
     }
@@ -1239,12 +1262,54 @@ static void eng_render(void *inst, int16_t *out, int frames) {
     int pre_n = (int)(clamp01(s->p[P_REV_PREDELAY]) * 0.1f * SR);
     float rw = clamp01(s->p[P_REV_WIDTH]);
     float peak = 0;
+    /* LAYER FX buses, per frame: M is every layer (as mix was), C, D and R what goes to the chorus, the delay and the
+     * reverb. Each effect takes its bus in place of the full mix, and what a layer keeps out of an effect passes it
+     * dry, so with every send at 100 % the chain below is exactly what it was. Sends ramp across the block. */
+    float lsend_step[NLAYER][3];
+    for (int l = 0; l < NLAYER; l++)
+        for (int k = 0; k < 3; k++) lsend_step[l][k] = (lfx_to[l][k] - s->lsend[l][k]) / frames;
+    float bus_m[2] = { 0, 0 }, bus_c[2] = { 0, 0 }, bus_d[2] = { 0, 0 }, bus_r[2] = { 0, 0 };
+    /* What an effect adds (the chorus's wet, the delay's repeats) comes from every layer at once and can't be split
+     * by layer, so it goes on to the delay and the reverb in the share of this block's sound that is sent to them:
+     * none when no layer sends, all of it when every layer does. */
+    float share_d = 1, share_r = 1;
+    if (lfx) {
+        double el[NLAYER], et = 0, sd = 0, sr = 0;
+        for (int l = 0; l < NLAYER; l++) {
+            el[l] = 0;
+            for (int i = 0; i < 2 * frames; i++) el[l] += (double)lmix[l][i] * lmix[l][i];
+            et += el[l]; sd += el[l] * lfx_to[l][1]; sr += el[l] * lfx_to[l][2];
+        }
+        if (et > 0) { share_d = (float)(sd / et); share_r = (float)(sr / et); }
+        else {
+            share_d = share_r = 0;
+            for (int l = 0; l < NLAYER; l++) { share_d += lfx_to[l][1] / NLAYER; share_r += lfx_to[l][2] / NLAYER; }
+        }
+    }
     for (int i = 0; i < frames; i++) {
         float ch[2] = { mix[2 * i], mix[2 * i + 1] };
+        if (lfx) {
+            for (int c = 0; c < 2; c++) bus_m[c] = bus_c[c] = bus_d[c] = bus_r[c] = 0;
+            for (int l = 0; l < NLAYER; l++) {
+                float *sd = s->lsend[l];
+                sd[0] += lsend_step[l][0]; sd[1] += lsend_step[l][1]; sd[2] += lsend_step[l][2];
+                for (int c = 0; c < 2; c++) {
+                    float y = lmix[l][2 * i + c];
+                    if (ltone_k[l] > 0) {
+                        float z = s->ltone_z[l][c] + ltone_k[l] * (y - s->ltone_z[l][c]);
+                        s->ltone_z[l][c] = y = fabsf(z) < 1e-20f ? 0.0f : z;      /* no denormals in a silent tail */
+                    }
+                    else s->ltone_z[l][c] = 0;
+                    bus_m[c] += y; bus_c[c] += sd[0] * y; bus_d[c] += sd[1] * y; bus_r[c] += sd[2] * y;
+                }
+            }
+            ch[0] = bus_m[0]; ch[1] = bus_m[1];
+        }
         if (chorus > 0.001f) {
             s->cho_ph += cho_rate; if (s->cho_ph > 2 * PI_F) s->cho_ph -= 2 * PI_F;
             int w = s->cho_w;
-            s->cho[w] = ch[0]; s->cho[2048 + w] = ch[1];
+            const float *cin = lfx ? bus_c : ch;
+            s->cho[w] = cin[0]; s->cho[2048 + w] = cin[1];
             for (int c = 0; c < 2; c++) {
                 float d = cho_base + cho_depth * (1.0f + (c ? cosf(s->cho_ph) : sinf(s->cho_ph)));
                 float rp = (float)w - d;
@@ -1252,7 +1317,7 @@ static void eng_render(void *inst, int16_t *out, int frames) {
                 int q = (int)rp; float fr = rp - q;
                 const float *buf = s->cho + c * 2048;
                 float dl = buf[q & 2047] + (buf[(q + 1) & 2047] - buf[q & 2047]) * fr;
-                ch[c] = ch[c] * (1.0f - 0.3f * chorus) + dl * 0.75f * chorus;
+                ch[c] = ch[c] - cin[c] * 0.3f * chorus + dl * 0.75f * chorus;   /* = ch (1 - 0.3 chorus) + ... at 100 % */
             }
             s->cho_w = (w + 1) & 2047;
         }
@@ -1266,7 +1331,8 @@ static void eng_render(void *inst, int16_t *out, int frames) {
             float yr = s->dly[DLY_LEN + q] + (s->dly[DLY_LEN + q1] - s->dly[DLY_LEN + q]) * fr;
             s->dly_lp[0] += dly_lpk * (yl - s->dly_lp[0]);
             s->dly_lp[1] += dly_lpk * (yr - s->dly_lp[1]);
-            s->dly[s->dly_w] = 0.5f * (ch[0] + ch[1]) + dly_fb * s->dly_lp[1];
+            float din = lfx ? 0.5f * (bus_d[0] + bus_d[1] + (ch[0] + ch[1] - bus_m[0] - bus_m[1]) * share_d) : 0.5f * (ch[0] + ch[1]);
+            s->dly[s->dly_w] = din + dly_fb * s->dly_lp[1];
             s->dly[DLY_LEN + s->dly_w] = dly_fb * s->dly_lp[0];
             if (++s->dly_w >= DLY_LEN) s->dly_w = 0;
             float a = 0.5f + 0.5f * dw, bb = 0.5f - 0.5f * dw;
@@ -1274,9 +1340,10 @@ static void eng_render(void *inst, int16_t *out, int frames) {
         } else if (s->dly_lp[0] != 0 || s->dly_lp[1] != 0) {
             memset(s->dly, 0, 2 * DLY_LEN * sizeof(float)); s->dly_lp[0] = s->dly_lp[1] = 0; s->dly_t = dly_target;
         }
-        float rl = 0, rr = 0;
+        float rl = 0, rr = 0, rin[2] = { ch[0], ch[1] };     /* what goes to the reverb */
+        if (lfx) for (int c = 0; c < 2; c++) rin[c] = bus_r[c] + (ch[c] - bus_m[c]) * share_r;
         if (space > 0.001f) {
-            s->pre[s->pre_w] = (ch[0] + ch[1]) * 0.03f;
+            s->pre[s->pre_w] = (rin[0] + rin[1]) * 0.03f;
             float in = s->pre[(s->pre_w - pre_n + PRE_LEN) & (PRE_LEN - 1)];
             s->pre_w = (s->pre_w + 1) & (PRE_LEN - 1);
             float o0, o1;
@@ -1286,6 +1353,8 @@ static void eng_render(void *inst, int16_t *out, int frames) {
         }
         s->vol_smooth += vstep;
         float o[2] = { (ch[0] * dry + rl * wet) * s->vol_smooth, (ch[1] * dry + rr * wet) * s->vol_smooth };
+        if (lfx && space > 0.001f)                       /* the reverb turns the dry mix down; not what stays out of it */
+            for (int c = 0; c < 2; c++) o[c] += (ch[c] - rin[c]) * (1.0f - dry) * s->vol_smooth;
         for (int c = 0; c < 2; c++) {
             float y = o[c];
             if (fabsf(y) > peak) peak = fabsf(y);
@@ -1295,6 +1364,8 @@ static void eng_render(void *inst, int16_t *out, int frames) {
         }
     }
 
+    if (!lfx) for (int l = 0; l < NLAYER; l++) s->lsend[l][0] = s->lsend[l][1] = s->lsend[l][2] = 1.0f;
+    else for (int l = 0; l < NLAYER; l++) for (int k = 0; k < 3; k++) s->lsend[l][k] = lfx_to[l][k];   /* no drift */
     /* ---- faceplate state: changed only on events (the waveform at most every 100 ms) ---- */
     s->clock += dt;
     if (held) s->midi_t = s->clock;                          /* the MIDI LED stays lit while keys are down */

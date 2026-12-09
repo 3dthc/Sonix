@@ -1867,6 +1867,134 @@
       "max": 1,
       "default": 0,
       "display": "string"
+    },
+    {
+      "key": "fx_cho_a",
+      "name": "Layer A Chorus",
+      "min": 0.0,
+      "max": 1.0,
+      "default": 1.0,
+      "dynamic_display": true
+    },
+    {
+      "key": "fx_dly_a",
+      "name": "Layer A Delay",
+      "min": 0.0,
+      "max": 1.0,
+      "default": 1.0,
+      "dynamic_display": true
+    },
+    {
+      "key": "fx_rev_a",
+      "name": "Layer A Reverb",
+      "min": 0.0,
+      "max": 1.0,
+      "default": 1.0,
+      "dynamic_display": true
+    },
+    {
+      "key": "fx_tone_a",
+      "name": "Layer A Tone",
+      "min": 0.0,
+      "max": 1.0,
+      "default": 1.0,
+      "dynamic_display": true
+    },
+    {
+      "key": "fx_cho_b",
+      "name": "Layer B Chorus",
+      "min": 0.0,
+      "max": 1.0,
+      "default": 1.0,
+      "dynamic_display": true
+    },
+    {
+      "key": "fx_dly_b",
+      "name": "Layer B Delay",
+      "min": 0.0,
+      "max": 1.0,
+      "default": 1.0,
+      "dynamic_display": true
+    },
+    {
+      "key": "fx_rev_b",
+      "name": "Layer B Reverb",
+      "min": 0.0,
+      "max": 1.0,
+      "default": 1.0,
+      "dynamic_display": true
+    },
+    {
+      "key": "fx_tone_b",
+      "name": "Layer B Tone",
+      "min": 0.0,
+      "max": 1.0,
+      "default": 1.0,
+      "dynamic_display": true
+    },
+    {
+      "key": "fx_cho_c",
+      "name": "Layer C Chorus",
+      "min": 0.0,
+      "max": 1.0,
+      "default": 1.0,
+      "dynamic_display": true
+    },
+    {
+      "key": "fx_dly_c",
+      "name": "Layer C Delay",
+      "min": 0.0,
+      "max": 1.0,
+      "default": 1.0,
+      "dynamic_display": true
+    },
+    {
+      "key": "fx_rev_c",
+      "name": "Layer C Reverb",
+      "min": 0.0,
+      "max": 1.0,
+      "default": 1.0,
+      "dynamic_display": true
+    },
+    {
+      "key": "fx_tone_c",
+      "name": "Layer C Tone",
+      "min": 0.0,
+      "max": 1.0,
+      "default": 1.0,
+      "dynamic_display": true
+    },
+    {
+      "key": "fx_cho_d",
+      "name": "Layer D Chorus",
+      "min": 0.0,
+      "max": 1.0,
+      "default": 1.0,
+      "dynamic_display": true
+    },
+    {
+      "key": "fx_dly_d",
+      "name": "Layer D Delay",
+      "min": 0.0,
+      "max": 1.0,
+      "default": 1.0,
+      "dynamic_display": true
+    },
+    {
+      "key": "fx_rev_d",
+      "name": "Layer D Reverb",
+      "min": 0.0,
+      "max": 1.0,
+      "default": 1.0,
+      "dynamic_display": true
+    },
+    {
+      "key": "fx_tone_d",
+      "name": "Layer D Tone",
+      "min": 0.0,
+      "max": 1.0,
+      "default": 1.0,
+      "dynamic_display": true
     }
   ]
 }
