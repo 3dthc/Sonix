@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draws the Sonix faceplate (three pages, eleven colorways) and writes the matching layout, from one set of coordinates.
+"""Draws the Sonix faceplate (five pages, eleven colorways) and writes the matching layout, from one set of coordinates.
 
     python3 tools/make_skin.py                 artwork in vst/art/ and vst/layout.conf (both committed)
     python3 tools/make_skin.py --mockup DIR    full-page previews with sample values and MPC's live text drawn in,
@@ -13,6 +13,8 @@ Pages (MPC's function-key tabs), each with its own 16 Q-Links in four columns of
             four layers, the preset's description), with FAV and LIST; FILTER and AMP ENVELOPE on the left, LFO and
             FX & OUTPUT on the right (Q-Link columns 1-4).
   LAYERS    one strip per layer: a small LCD with its instrument, prev / next, on and solo, LEVEL, PAN, OCTAVE, FINE.
+  LAYER FX  the same strips with each layer's CHORUS, DELAY and REVERB send and its TONE.
+  ARP       arpeggiator, pattern and chord player.
   SETTINGS  TUNING and PLAYING on the left, DELAY and REVERB on the right; the about screen and the SYSTEM choices
             (theme stepper, display animation, mod wheel, velocity curve) in the centre.
 
@@ -104,6 +106,8 @@ ARP_NOTES = [
 # MAIN's Q-Links: the four sections' knobs, but the 16th (VOLUME, which MPC's track has too) browses presets
 MAIN_QLINKS = [k for _, _, _, ks in MAIN_SECTIONS for k, _ in ks][:15] + ["browse"]
 LAYER_KNOBS = [("level", "LEVEL"), ("pan", "PAN"), ("octave", "OCTAVE"), ("fine", "FINE")]
+# LAYER FX: the same strips, with each layer's share of the chorus, delay and reverb, and its TONE
+LAYER_FX_KNOBS = [("fx_cho", "CHORUS"), ("fx_dly", "DELAY"), ("fx_rev", "REVERB"), ("fx_tone", "TONE")]
 SYSTEM_ROWS = [  # (key, label, caption, options)
     ("anim", "ANIMATION", "LCD waveform", ["OFF", "LOW", "SMOOTH"]),
     ("mod_wheel", "MOD WHEEL", "what the wheel adds", ["VIBRATO", "FILTER", "OFF"]),
@@ -310,7 +314,7 @@ def page_main():
     return it
 
 
-def page_layers():
+def page_layers(knobs=LAYER_KNOBS):
     it = []
     for i, l in enumerate(LAYERS):
         x = 8 + i * STRIP_PITCH
@@ -329,7 +333,7 @@ def page_layers():
         it.append(dict(t="toggle", key="layer_" + l, label="ON", x=bx0, y=STRIP_BTN_Y[1]))
         it.append(dict(t="toggle", key="solo_" + l, label="SOLO", x=bx0 + BTN_W + BTN_GAP, y=STRIP_BTN_Y[1]))
         it.append(dict(t="divider", x=x + 16, y=STRIP_KROW - 8, w=STRIP_W - 32))
-        for k, (key, label) in enumerate(LAYER_KNOBS):
+        for k, (key, label) in enumerate(knobs):
             r0 = STRIP_KROW + (k // 2) * STRIP_KPITCH
             it.append(dict(t="knob", key="%s_%s" % (key, l), label=label, cx=x + STRIP_KCOL[k % 2], cy=r0 + 62, ly=r0 + 9, bw=136))
     return it
@@ -366,7 +370,11 @@ def page_arp():
     return it
 
 
-PAGES = [("MAIN", page_main), ("LAYERS", page_layers), ("ARP", page_arp), ("SETTINGS", page_settings)]
+def page_layer_fx():
+    return page_layers(LAYER_FX_KNOBS)
+
+
+PAGES = [("MAIN", page_main), ("LAYERS", page_layers), ("LAYER FX", page_layer_fx), ("ARP", page_arp), ("SETTINGS", page_settings)]
 
 
 def in_view(items, view):
@@ -397,6 +405,15 @@ MOCK = {
                    level_b=(0.62, "-6.9 DB"), pan_b=(0.38, "L 24"), octave_b=(0.5, "0"), fine_b=(0.54, "+8 CT"),
                    level_c=(0.55, "-9.0 DB"), pan_c=(0.62, "R 24"), octave_c=(0.667, "+1"), fine_c=(0.46, "-8 CT"),
                    level_d=(0.7, "-4.6 DB"), pan_d=(0.5, "C"), octave_d=(0.333, "-1"), fine_d=(0.5, "0 CT")),
+        text=dict(lcat_a="PIANO", lbig_a="GRAND PIANO", lcat_b="PAD", lbig_b="WARM PAD", lcat_c="BRASS  ·  MUTED",
+                  lsml_c="ORCHESTRAL BRASS", lcat_d="BASS  ·  OFF", lbig_d="SUB BASS"),
+        on=dict(layer_a=1, layer_b=1, layer_c=1, layer_d=0, solo_a=0, solo_b=0, solo_c=0, solo_d=0,
+                act_a=1, act_b=1, act_c=1, act_d=0)),
+    "LAYER_FX": dict(
+        knobs=dict(fx_cho_a=(1.0, "100 %"), fx_dly_a=(0.35, "35 %"), fx_rev_a=(0.8, "80 %"), fx_tone_a=(1.0, "OPEN"),
+                   fx_cho_b=(1.0, "100 %"), fx_dly_b=(1.0, "100 %"), fx_rev_b=(1.0, "100 %"), fx_tone_b=(0.62, "3.4 KHZ"),
+                   fx_cho_c=(0.0, "0 %"), fx_dly_c=(0.6, "60 %"), fx_rev_c=(0.45, "45 %"), fx_tone_c=(0.8, "8.0 KHZ"),
+                   fx_cho_d=(0.0, "0 %"), fx_dly_d=(0.0, "0 %"), fx_rev_d=(0.0, "0 %"), fx_tone_d=(0.4, "1.3 KHZ")),
         text=dict(lcat_a="PIANO", lbig_a="GRAND PIANO", lcat_b="PAD", lbig_b="WARM PAD", lcat_c="BRASS  ·  MUTED",
                   lsml_c="ORCHESTRAL BRASS", lcat_d="BASS  ·  OFF", lbig_d="SUB BASS"),
         on=dict(layer_a=1, layer_b=1, layer_c=1, layer_d=0, solo_a=0, solo_b=0, solo_c=0, solo_d=0,
@@ -888,7 +905,7 @@ def mockups(outdir):
     with sync_playwright() as p:
         b, pg = open_page(p, True)
         pages = [("MAIN", in_view(page_main(), 0)), ("MAIN_LAYERS", in_view(page_main(), 1)),
-                 ("LAYERS", page_layers()), ("SETTINGS", page_settings()), ("ARP", page_arp())]
+                 ("LAYERS", page_layers()), ("LAYER_FX", page_layer_fx()), ("SETTINGS", page_settings()), ("ARP", page_arp())]
         for name, items in pages:
             for th in THEMES:
                 url = pg.evaluate("API.mockup(%s, %s, %s)" % (json.dumps(th), json.dumps(items), json.dumps(dict({"knobs": MOCK["MAIN"]["knobs"]}, **dict(MOCK[name], text=dict(MOCK[name].get("text", {}), theme=THEME_TABLE[th]["name"].title()))))))
@@ -927,6 +944,7 @@ def export_art():
             png(ev("background", th, in_view(main, 1))).crop(
                 (SX, SY, SX + SCREEN[2], SY + SCREEN[3])).save(os.path.join(d, "ov_layers.png"))
             save(ev("background", th, page_layers()), os.path.join(d, "bg_layers.png"))
+            save(ev("background", th, page_layer_fx()), os.path.join(d, "bg_layer_fx.png"))
             save(ev("background", th, page_settings()), os.path.join(d, "bg_settings.png"))
             save(ev("background", th, page_arp()), os.path.join(d, "bg_arp.png"))
             for key, box in (("bank", BANK_BOX), ("row", PATCH_BOX)):
@@ -1072,27 +1090,30 @@ def write_layout():
                 " when=view:%d" % it["view"] if "view" in it else ""))
     L.append('qlinks "MAIN" = ' + ",".join(MAIN_QLINKS))
 
-    # ---- LAYERS
-    L.append("[tab LAYERS]")
-    items = page_layers()
-    for n, th in T:
-        L.append("art file=art/%s/bg_layers.png x=0 y=%d w=1280 h=628 fit=stretch when=theme:%d" % (th, Y, n))
-    for n, th in T:
-        w = ("when=theme:%d" % n, th)
-        header(w)
-        for it in items:
-            if it["t"] == "readout":
-                readout(it, w)
-            elif it["t"] == "lcdled":
-                lcdled(it, w)
-            elif it["t"] in ("toggle", "button"):
-                img = {"layer": "lay_on", "solo": "solo", "inst": None}[it["key"].split("_")[0]]
-                if img is None:
-                    img = "lprev" if it["key"].endswith("_prev") else "lnext"
-                pic_button(it["t"], it["key"], img, it["x"], it["y"], w)
-            elif it["t"] == "knob":
-                knob(it, w)
-    L.append('qlinks "LAYERS" = ' + ",".join("%s_%s" % (k, l) for l in LAYERS for k, _ in LAYER_KNOBS))
+    # ---- LAYERS and LAYER FX: the same strips, different knobs
+    def strips(tab, items, bg, knobs):
+        L.append("[tab %s]" % tab)
+        for n, th in T:
+            L.append("art file=art/%s/%s.png x=0 y=%d w=1280 h=628 fit=stretch when=theme:%d" % (th, bg, Y, n))
+        for n, th in T:
+            w = ("when=theme:%d" % n, th)
+            header(w)
+            for it in items:
+                if it["t"] == "readout":
+                    readout(it, w)
+                elif it["t"] == "lcdled":
+                    lcdled(it, w)
+                elif it["t"] in ("toggle", "button"):
+                    img = {"layer": "lay_on", "solo": "solo", "inst": None}[it["key"].split("_")[0]]
+                    if img is None:
+                        img = "lprev" if it["key"].endswith("_prev") else "lnext"
+                    pic_button(it["t"], it["key"], img, it["x"], it["y"], w)
+                elif it["t"] == "knob":
+                    knob(it, w)
+        L.append('qlinks "%s" = ' % tab + ",".join("%s_%s" % (k, l) for l in LAYERS for k, _ in knobs))
+
+    strips("LAYERS", page_layers(), "bg_layers", LAYER_KNOBS)
+    strips("LAYER FX", page_layer_fx(), "bg_layer_fx", LAYER_FX_KNOBS)
 
     # ---- ARP
     L.append("[tab ARP]")
