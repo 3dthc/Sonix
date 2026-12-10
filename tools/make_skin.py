@@ -1090,34 +1090,33 @@ def write_layout():
                 " when=view:%d" % it["view"] if "view" in it else ""))
     L.append('qlinks "MAIN" = ' + ",".join(MAIN_QLINKS))
 
-    # ---- LAYERS: two Q-Link sub-pages under one tab, both named LAYERS (a second tap of the tab shows the second).
-    # The layer screens and buttons are on both; the backgrounds and knobs on one each (banks=): LEVEL, PAN, OCTAVE,
-    # FINE on the first, the LAYER FX knobs (CHORUS, DELAY, REVERB, TONE) on the second.
+    # ---- LAYERS: two Q-Link sub-pages under one tab, both named LAYERS (a second tap of the tab shows the second):
+    # LEVEL, PAN, OCTAVE, FINE on the first, the LAYER FX knobs (CHORUS, DELAY, REVERB, TONE) on the second. Every
+    # line is tagged with its sub-page (banks=), the header and the layer screens and buttons on each: a line left
+    # untagged is baked on its own over the plain plate, not over the page art (a dark band across the strips).
     SUB = (("LAYERS", "bg_layers", LAYER_KNOBS, page_layers()), ("LAYER FX", "bg_layer_fx", LAYER_FX_KNOBS, page_layer_fx()))
     L.append("[tab LAYERS]")
-    for sub, bg, _, _ in SUB:
+    for sub, bg, _, items in SUB:
+        n0 = len(L)
         for n, th in T:
-            L.append('art file=art/%s/%s.png x=0 y=%d w=1280 h=628 fit=stretch when=theme:%d banks="%s"' % (th, bg, Y, n, sub))
-    for n, th in T:
-        w = ("when=theme:%d" % n, th)
-        header(w)
-        for it in SUB[0][3]:
-            if it["t"] == "readout":
-                readout(it, w)
-            elif it["t"] == "lcdled":
-                lcdled(it, w)
-            elif it["t"] in ("toggle", "button"):
-                img = {"layer": "lay_on", "solo": "solo", "inst": None}[it["key"].split("_")[0]]
-                if img is None:
-                    img = "lprev" if it["key"].endswith("_prev") else "lnext"
-                pic_button(it["t"], it["key"], img, it["x"], it["y"], w)
-        for sub, _, _, items in SUB:
+            L.append("art file=art/%s/%s.png x=0 y=%d w=1280 h=628 fit=stretch when=theme:%d" % (th, bg, Y, n))
+        for n, th in T:
+            w = ("when=theme:%d" % n, th)
+            header(w)
             for it in items:
-                if it["t"] == "knob":
-                    n0 = len(L)
+                if it["t"] == "readout":
+                    readout(it, w)
+                elif it["t"] == "lcdled":
+                    lcdled(it, w)
+                elif it["t"] in ("toggle", "button"):
+                    img = {"layer": "lay_on", "solo": "solo", "inst": None}[it["key"].split("_")[0]]
+                    if img is None:
+                        img = "lprev" if it["key"].endswith("_prev") else "lnext"
+                    pic_button(it["t"], it["key"], img, it["x"], it["y"], w)
+                elif it["t"] == "knob":
                     knob(it, w)
-                    for k in range(n0, len(L)):
-                        L[k] += ' banks="%s"' % sub
+        for k in range(n0, len(L)):
+            L[k] += ' banks="%s"' % sub
     for sub, _, knobs, _ in SUB:
         label = ' label="LAYERS"' if sub != "LAYERS" else ""
         L.append('qlinks "%s"%s = ' % (sub, label) + ",".join("%s_%s" % (k, l) for l in LAYERS for k, _ in knobs))
