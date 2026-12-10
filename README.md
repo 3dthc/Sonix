@@ -54,15 +54,13 @@ OCTAVE, FINE (one Q-Link column per layer). The light on each screen shows when 
 
 ![LAYERS page](docs/images/layers.jpg)
 
-### LAYER FX
-
-The same four strips, with each layer's own effects: CHORUS, DELAY and REVERB set how much of that layer goes to
+**Tap LAYERS again** for its second page, with the same four strips and each layer's own effects: CHORUS, DELAY and REVERB set how much of that layer goes to
 each effect (the FX & OUTPUT knobs on MAIN still set how much of each effect there is), and TONE darkens the layer
 (OPEN at the top). One Q-Link column per layer. Everything starts at the top, so a preset sounds as it always did
 until you turn something down: a dry piano under a washed-out pad, echoes on the lead only, a duller bass layer.
 The settings are part of the preset and are saved with the project.
 
-![LAYER FX page](docs/images/layer_fx.jpg)
+![LAYERS, second page: each layer's effects](docs/images/layer_fx.jpg)
 
 ### SETTINGS
 
