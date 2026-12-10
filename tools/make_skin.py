@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draws the Sonix faceplate (five pages, eleven colorways) and writes the matching layout, from one set of coordinates.
+"""Draws the Sonix faceplate (four pages, LAYERS with two, eleven colorways) and writes the matching layout, from one set of coordinates.
 
     python3 tools/make_skin.py                 artwork in vst/art/ and vst/layout.conf (both committed)
     python3 tools/make_skin.py --mockup DIR    full-page previews with sample values and MPC's live text drawn in,
@@ -13,7 +13,7 @@ Pages (MPC's function-key tabs), each with its own 16 Q-Links in four columns of
             four layers, the preset's description), with FAV and LIST; FILTER and AMP ENVELOPE on the left, LFO and
             FX & OUTPUT on the right (Q-Link columns 1-4).
   LAYERS    one strip per layer: a small LCD with its instrument, prev / next, on and solo, LEVEL, PAN, OCTAVE, FINE.
-  LAYER FX  the same strips with each layer's CHORUS, DELAY and REVERB send and its TONE.
+  LAYERS 2  (tap LAYERS again) the same strips with each layer's CHORUS, DELAY and REVERB send and its TONE.
   ARP       arpeggiator, pattern and chord player.
   SETTINGS  TUNING and PLAYING on the left, DELAY and REVERB on the right; the about screen and the SYSTEM choices
             (theme stepper, display animation, mod wheel, velocity curve) in the centre.
@@ -374,7 +374,7 @@ def page_layer_fx():
     return page_layers(LAYER_FX_KNOBS)
 
 
-PAGES = [("MAIN", page_main), ("LAYERS", page_layers), ("LAYER FX", page_layer_fx), ("ARP", page_arp), ("SETTINGS", page_settings)]
+PAGES = [("MAIN", page_main), ("LAYERS", page_layers), ("ARP", page_arp), ("SETTINGS", page_settings)]   # LAYER FX: LAYERS' 2nd sub-page
 
 
 def in_view(items, view):
@@ -1090,30 +1090,37 @@ def write_layout():
                 " when=view:%d" % it["view"] if "view" in it else ""))
     L.append('qlinks "MAIN" = ' + ",".join(MAIN_QLINKS))
 
-    # ---- LAYERS and LAYER FX: the same strips, different knobs
-    def strips(tab, items, bg, knobs):
-        L.append("[tab %s]" % tab)
+    # ---- LAYERS: two Q-Link sub-pages under one tab, both named LAYERS (a second tap of the tab shows the second).
+    # The layer screens and buttons are on both; the backgrounds and knobs on one each (banks=): LEVEL, PAN, OCTAVE,
+    # FINE on the first, the LAYER FX knobs (CHORUS, DELAY, REVERB, TONE) on the second.
+    SUB = (("LAYERS", "bg_layers", LAYER_KNOBS, page_layers()), ("LAYER FX", "bg_layer_fx", LAYER_FX_KNOBS, page_layer_fx()))
+    L.append("[tab LAYERS]")
+    for sub, bg, _, _ in SUB:
         for n, th in T:
-            L.append("art file=art/%s/%s.png x=0 y=%d w=1280 h=628 fit=stretch when=theme:%d" % (th, bg, Y, n))
-        for n, th in T:
-            w = ("when=theme:%d" % n, th)
-            header(w)
+            L.append('art file=art/%s/%s.png x=0 y=%d w=1280 h=628 fit=stretch when=theme:%d banks="%s"' % (th, bg, Y, n, sub))
+    for n, th in T:
+        w = ("when=theme:%d" % n, th)
+        header(w)
+        for it in SUB[0][3]:
+            if it["t"] == "readout":
+                readout(it, w)
+            elif it["t"] == "lcdled":
+                lcdled(it, w)
+            elif it["t"] in ("toggle", "button"):
+                img = {"layer": "lay_on", "solo": "solo", "inst": None}[it["key"].split("_")[0]]
+                if img is None:
+                    img = "lprev" if it["key"].endswith("_prev") else "lnext"
+                pic_button(it["t"], it["key"], img, it["x"], it["y"], w)
+        for sub, _, _, items in SUB:
             for it in items:
-                if it["t"] == "readout":
-                    readout(it, w)
-                elif it["t"] == "lcdled":
-                    lcdled(it, w)
-                elif it["t"] in ("toggle", "button"):
-                    img = {"layer": "lay_on", "solo": "solo", "inst": None}[it["key"].split("_")[0]]
-                    if img is None:
-                        img = "lprev" if it["key"].endswith("_prev") else "lnext"
-                    pic_button(it["t"], it["key"], img, it["x"], it["y"], w)
-                elif it["t"] == "knob":
+                if it["t"] == "knob":
+                    n0 = len(L)
                     knob(it, w)
-        L.append('qlinks "%s" = ' % tab + ",".join("%s_%s" % (k, l) for l in LAYERS for k, _ in knobs))
-
-    strips("LAYERS", page_layers(), "bg_layers", LAYER_KNOBS)
-    strips("LAYER FX", page_layer_fx(), "bg_layer_fx", LAYER_FX_KNOBS)
+                    for k in range(n0, len(L)):
+                        L[k] += ' banks="%s"' % sub
+    for sub, _, knobs, _ in SUB:
+        label = ' label="LAYERS"' if sub != "LAYERS" else ""
+        L.append('qlinks "%s"%s = ' % (sub, label) + ",".join("%s_%s" % (k, l) for l in LAYERS for k, _ in knobs))
 
     # ---- ARP
     L.append("[tab ARP]")

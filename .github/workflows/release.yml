@@ -3,7 +3,7 @@
 # Actions -> Release -> Run workflow, enter the version. Install that zip on an MPC, check it, then publish the draft.
 # Release notes: write docs/releases/v<version>.md first -- what changed and what was fixed since the last release (not
 # install steps; those are in INSTALL.md inside the zip). The draft's notes are that file.
-# mpc-vst-plugins is pinned in both places below: the workflow and its tools (6a60288: notes from docs/releases, vst.json skin_compact).
+# mpc-vst-plugins is pinned in both places below: the workflow and its tools (bd3d233: notes from docs/releases, skin_compact, qlinks label= for LAYERS' second page).
 name: Release
 
 on:
@@ -24,13 +24,13 @@ on:
 
 jobs:
   vst:
-    uses: 3dthc/mpc-vst-plugins/.github/workflows/vst-release.yml@c4bef5d35b009f0603cf2326c4ab425932628483
+    uses: 3dthc/mpc-vst-plugins/.github/workflows/vst-release.yml@bd3d2330d202820ff4b77ead826ce8367e8682d5
     permissions: { contents: write }
     secrets: inherit   # optional Apple signing/notarization (mpc-vst-plugins docs/DESKTOP_VST3.md)
     with:
       tag: v${{ inputs.version }}
       version: ${{ inputs.version }}
-      tools_ref: c4bef5d35b009f0603cf2326c4ab425932628483
+      tools_ref: bd3d2330d202820ff4b77ead826ce8367e8682d5
       user_data: user          # the shared favourites (user/favorites.txt): an upgrade keeps them
       vst_dir: vst
       build: bash tools/ci_build.sh
