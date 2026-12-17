@@ -12,7 +12,8 @@
     "DISPLAY_REV_NO_UPDATE": 1,
     "HAS_LFO_BPM": 1,
     "HAS_SONG_POS": 1,
-    "PARAM_TEXT_MAX": 48
+    "PARAM_TEXT_MAX": 48,
+    "PROGRAM_TAGS": "\"BASS=BAS;BELLS=BEL;BRASS=BRS;CHOIR=CHR;GUITAR=GTR;KEYS=KEY;LEAD=LD;PAD=PAD;PIANO=PNO;PLUCK=PLK;STRINGS=STR;SYNTH=SYN\""
   },
   "build": {
     "root": "..",
@@ -42,6 +43,5 @@
   "au_vendor": "3dthc",
   "au_manufacturer": "3Dth",
   "tile": "tile.png",
-  "xpl_presets": "xpl",
   "xpl_category": "engine"
 }
