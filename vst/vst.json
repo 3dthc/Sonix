@@ -43,5 +43,6 @@
   "au_vendor": "3dthc",
   "au_manufacturer": "3Dth",
   "tile": "tile.png",
+  "tile_preset": false,
   "xpl_category": "engine"
 }
